@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BST GLOBAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Cinzel:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #08080A;
+      --card: #121216;
+      --gold: #D4AF37;
+      --gold-light: #F0D788;
+      --text: #F5F5F7;
+      --muted: #9A9AA6;
+      --border: rgba(212, 175, 55, 0.25);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      padding-bottom: 84px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(8, 8, 10, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .brand { font-family: 'Cinzel', 'Cairo', serif; color: var(--gold-light); font-weight: 700; letter-spacing: 1px; }
+    .top-actions { display: flex; gap: 8px; }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #111; border: none; border-radius: 10px;
+      padding: 8px 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-outline {
+      background: transparent; color: var(--gold-light);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 12px; cursor: pointer;
+    }
+    .container { max-width: 520px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    }
+    .balance-card {
+      background: linear-gradient(145deg, #1b1609, #0e0e12);
+      border: 1px solid var(--gold);
+    }
+    .balance-val { font-size: 28px; font-weight: 800; color: var(--gold-light); margin: 6px 0; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .quick-btn {
+      background: #191920; border: 1px solid var(--border);
+      color: var(--text); border-radius: 12px; padding: 10px 6px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .vip-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #0c0c10; border-top: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: none; border: none; color: var(--muted);
+      padding: 12px 6px; font-family: 'Cairo', sans-serif; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--gold-light); border-top: 2px solid var(--gold); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--gold); border-radius: 16px; padding: 18px; }
+    input, select {
+      width: 100%; padding: 10px 12px; margin: 6px 0 12px;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: #0b0b0e; color: var(--text); font-family: 'Cairo', sans-serif;
+    }
+    .hidden { display: none; }
+    .wheel-box { text-align: center; padding: 12px 0; }
+    .wheel-result { font-size: 20px; font-weight: 800; color: var(--gold-light); margin: 10px 0; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">BST GLOBAL</div>
+    <div class="top-actions">
+      <button class="btn-outline" onclick="openAuth()">دخول</button>
+      <button class="btn-gold" onclick="openModal('depositModal')">إيداع</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- تبويب بيت -->
+    <section id="tab-home">
+      <div class="card balance-card">
+        <div class="row-between">
+          <span class="muted">الرصيد الحالي</span>
+          <span id="userBadge" class="muted">زائر</span>
+        </div>
+        <div class="balance-val" id="balanceDisplay">0.00 دج</div>
+        <div class="grid-4">
+          <button class="quick-btn" onclick="openModal('depositModal')">إيداع</button>
+          <button class="quick-btn" onclick="openModal('withdrawModal')">سحب</button>
+          <button class="quick-btn" onclick="openModal('wheelModal')">الروليت</button>
+          <button class="quick-btn" onclick="switchTab('invite')">فريق</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <strong>دعوة الأصدقاء</strong>
+          <button class="btn-outline" onclick="copyInvite()">نسخ الرابط</button>
+        </div>
+        <p class="muted" id="inviteLink">https://a73464152-cmyk.github.io/BST-GLOBAL/?ref=guest</p>
+      </div>
+
+      <div class="card">
+        <strong>سجل الانسحاب والطلبات</strong>
+        <div id="txHistory" class="muted" style="margin-top:8px;">لا توجد عمليات مسجلة بعد.</div>
+      </div>
+    </section>
+
+    <!-- تبويب تحديد الكمية (الباقات) -->
+    <section id="tab-vip" class="hidden">
+      <div class="card vip-card">
+        <div>
+          <strong>VIP 1</strong>
+          <div class="muted">السعر: 500 دج • عائد يومي منتظم</div>
+        </div>
+        <button class="btn-gold" onclick="activateVip('VIP 1', 500)">تفعيل الباقة</button>
+      </div>
+      <div class="card vip-card">
+        <div>
+          <strong>VIP 2</strong>
+          <div class="muted">السعر: 10000 دج • عائد يومي مضاعف</div>
+        </div>
+        <button class="btn-gold" onclick="activateVip('VIP 2', 10000)">تفعيل الباقة</button>
+      </div>
+    </section>
+
+    <!-- تبويب ادع الأصدقاء -->
+    <section id="tab-invite" class="hidden">
+      <div class="card">
+        <strong>عمولات الفريق</strong>
+        <p class="muted">L1 • L2 • L3 — شارك رابط الدعوة لمتابعة مكافآت الإيداع.</p>
+        <button class="btn-gold" onclick="copyInvite()">مشاركة رابط الدعوة</button>
+      </div>
+    </section>
+
+    <!-- تبويب أنا -->
+    <section id="tab-me" class="hidden">
+      <div class="card">
+        <strong>حسابي</strong>
+        <p class="muted" id="meEmail">غير مسجل الدخول</p>
+        <p class="muted" id="meVip">الباقة الحالية: بدون VIP</p>
+        <button class="btn-outline" onclick="signOut()">تسجيل الخروج</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="home" onclick="switchTab('home')">بيت</button>
+    <button class="tab-btn" data-tab="vip" onclick="switchTab('vip')">تحديد الكمية</button>
+    <button class="tab-btn" data-tab="invite" onclick="switchTab('invite')">ادع الأصدقاء</button>
+    <button class="tab-btn" data-tab="me" onclick="switchTab('me')">أنا</button>
+  </nav>
+
+  <!-- نافذة تسجيل الدخول -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="row-between"><strong>تسجيل الدخول / إنشاء حساب</strong><button class="btn-outline" onclick="closeModal('authModal')">إغلاق</button></div>
+      <input type="email" id="authEmail" placeholder="البريد الإلكتروني" />
+      <input type="password" id="authPassword" placeholder="كلمة المرور" />
+      <button class="btn-gold" style="width:100%;margin-bottom:8px;" onclick="signIn()">دخول</button>
+      <button class="btn-outline" style="width:100%;" onclick="signUp()">حساب جديد</button>
+    </div>
+  </div>
+
+  <!-- نافذة الإيداع BaridiMob -->
+  <div class="modal-backdrop" id="depositModal">
+    <div class="modal">
+      <div class="row-between"><strong>إيداع BaridiMob</strong><button class="btn-outline" onclick="closeModal('depositModal')">إغلاق</button></div>
+      <input type="number" id="depositAmount" placeholder="المبلغ (دج)" min="100" />
+      <input type="file" id="receiptFile" accept="image/*" />
+      <button class="btn-gold" style="width:100%;" onclick="submitDeposit()">إرسال الوصل</button>
+    </div>
+  </div>
+
+  <!-- نافذة السحب -->
+  <div class="modal-backdrop" id="withdrawModal">
+    <div class="modal">
+      <div class="row-between"><strong>طلب سحب</strong><button class="btn-outline" onclick="closeModal('withdrawModal')">إغلاق</button></div>
+      <input type="number" id="withdrawAmount" placeholder="المبلغ (دج)" min="100" />
+      <input type="text" id="withdrawRip" placeholder="رقم RIP / BaridiMob" />
+      <button class="btn-gold" style="width:100%;" onclick="submitWithdraw()">تأكيد السحب</button>
+    </div>
+  </div>
+
+  <!-- نافذة عجلة الروليت -->
+  <div class="modal-backdrop" id="wheelModal">
+    <div class="modal wheel-box">
+      <div class="row-between"><strong>عجلة الروليت</strong><button class="btn-outline" onclick="closeModal('wheelModal')">إغلاق</button></div>
+      <div class="wheel-result" id="wheelResult">جاهز للدوران</div>
+      <button class="btn-gold" onclick="spinWheel()">لف العجلة</button>
+    </div>
+  </div>
+
+  <script>
+    // استبدل القيم التالية ببيانات مشروع Supabase الخاص بك
+    const SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR-ANON-KEY";
+
+    const hasSupabaseConfig = !SUPABASE_URL.includes("YOUR-PROJECT") && !SUPABASE_ANON_KEY.includes("YOUR-ANON-KEY");
+    const sb = hasSupabaseConfig ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    let state = {
+      user: null,
+      balance: 0,
+      vip: "بدون VIP",
+      history: []
+    };
+
+    function switchTab(tab) {
+      ["home", "vip", "invite", "me"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function openAuth() { openModal("authModal"); }
+
+    function renderUI() {
+      document.getElementById("balanceDisplay").textContent = `${state.balance.toFixed(2)} دج`;
+      document.getElementById("userBadge").textContent = state.user ? state.user.email : "زائر";
+      document.getElementById("meEmail").textContent = state.user ? state.user.email : "غير مسجل الدخول";
+      document.getElementById("meVip").textContent = `الباقة الحالية: ${state.vip}`;
+
+      const refId = state.user ? state.user.id : "guest";
+      document.getElementById("inviteLink").textContent = `${location.origin}${location.pathname}?ref=${refId}`;
+
+      const histEl = document.getElementById("txHistory");
+      if (!state.history.length) {
+        histEl.textContent = "لا توجد عمليات مسجلة بعد.";
+      } else {
+        histEl.innerHTML = state.history.map(item => `<div>• ${item}</div>`).join("");
+      }
+    }
+
+    async function signIn() {
+      if (!sb) return alert("أضف SUPABASE_URL و SUPABASE_ANON_KEY أولاً.");
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert(error.message);
+      state.user = data.user;
+      await loadProfile();
+      closeModal("authModal");
+      renderUI();
+    }
+
+    async function signUp() {
+      if (!sb) return alert("أضف SUPABASE_URL و SUPABASE_ANON_KEY أولاً.");
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return alert(error.message);
+      alert("تم إنشاء الحساب. تحقق من بريدك إذا كان التفعيل مفعلاً.");
+      state.user = data.user;
+      renderUI();
+    }
+
+    async function signOut() {
+      if (sb) await sb.auth.signOut();
+      state.user = null;
+      state.balance = 0;
+      state.vip = "بدون VIP";
+      renderUI();
+    }
+
+    async function loadProfile() {
+      if (!sb || !state.user) return;
+      const { data } = await sb.from("profiles").select("balance, vip_tier").eq("id", state.user.id).maybeSingle();
+      if (data) {
+        state.balance = Number(data.balance || 0);
+        state.vip = data.vip_tier || "بدون VIP";
+      }
+    }
+
+    async function submitDeposit() {
+      const amount = Number(document.getElementById("depositAmount").value || 0);
+      const file = document.getElementById("receiptFile").files[0];
+      if (!amount || !file) return alert("أدخل المبلغ واختر صورة الوصل.");
+
+      if (sb && state.user) {
+        const path = `${state.user.id}/${Date.now()}-${file.name}`;
+        const up = await sb.storage.from("receipts").upload(path, file);
+        if (up.error) return alert(up.error.message);
+        await sb.from("deposits").insert({ user_id: state.user.id, amount, receipt_path: path, status: "pending" });
+      }
+      state.history.unshift(`إيداع بانتظار المراجعة: ${amount} دج`);
+      closeModal("depositModal");
+      renderUI();
+      alert("تم رفع وصل BaridiMob بنجاح.");
+    }
+
+    async function submitWithdraw() {
+      const amount = Number(document.getElementById("withdrawAmount").value || 0);
+      const rip = document.getElementById("withdrawRip").value.trim();
+      if (!amount || !rip) return alert("أدخل المبلغ ورقم RIP.");
+      if (amount > state.balance) return alert("الرصيد غير كافٍ.");
+
+      state.balance -= amount;
+      if (sb && state.user) {
+        await sb.from("withdrawals").insert({ user_id: state.user.id, amount, rip, status: "pending" });
+        await sb.from("profiles").update({ balance: state.balance }).eq("id", state.user.id);
+      }
+      state.history.unshift(`طلب سحب: ${amount} دج`);
+      closeModal("withdrawModal");
+      renderUI();
+    }
+
+    async function activateVip(tier, price) {
+      if (state.balance < price) return alert(`تحتاج إلى ${price} دج لتفعيل ${tier}.`);
+      state.balance -= price;
+      state.vip = tier;
+      if (sb && state.user) {
+        await sb.from("profiles").update({ balance: state.balance, vip_tier: tier }).eq("id", state.user.id);
+      }
+      state.history.unshift(`تفعيل ${tier} (${price} دج)`);
+      renderUI();
+      alert(`تم تفعيل ${tier}.`);
+    }
+
+    async function spinWheel() {
+      const reward = 0.1;
+      state.balance += reward;
+      document.getElementById("wheelResult").textContent = `مبروك! ربحت ${reward} دج`;
+      if (sb && state.user) {
+        await sb.from("profiles").update({ balance: state.balance }).eq("id", state.user.id);
+      }
+      state.history.unshift(`مكافأة الروليت: +${reward} دج`);
+      renderUI();
+    }
+
+    function copyInvite() {
+      const text = document.getElementById("inviteLink").textContent;
+      navigator.clipboard?.writeText(text);
+      alert("تم نسخ رابط الدعوة.");
+    }
+
+    (async () => {
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        state.user = data.session?.user || null;
+        if (state.user) await loadProfile();
+      }
+      renderUI();
+    })();
+  </script>
+</body>
+</html>
